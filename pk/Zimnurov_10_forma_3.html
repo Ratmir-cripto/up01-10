@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Биллинг связи «Абонент»</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f0f2f5; padding: 40px; }
+        .window { max-width: 600px; margin: 0 auto; background: #fff; border: 1px solid #ccc; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); padding: 25px 30px; }
+        h2 { text-align: center; margin-top: 0; font-size: 20px; }
+        label { display: block; margin-top: 14px; font-weight: bold; }
+        input { width: 100%; padding: 9px; font-size: 15px; border: 1px solid #aaa; border-radius: 5px; box-sizing: border-box; }
+        button { margin-top: 16px; width: 100%; padding: 11px; font-size: 16px; background: #1976d2; color: #fff; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #1565c0; }
+        .clear-btn { background: #c62828; }
+        .result { margin-top: 18px; padding: 12px; text-align: center; font-size: 17px; font-weight: bold; border-radius: 5px; }
+        .ok { background: #e8f5e9; color: #2e7d32; }
+        .err { background: #ffebee; color: #c62828; }
+        .history-box { margin-top: 24px; padding: 14px; background: #fafafa; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; }
+        .history-title { font-weight: bold; margin-bottom: 8px; }
+        .history-line { padding: 4px 0; border-bottom: 1px dashed #ddd; }
+        .history-empty { color: #888; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<div class="window">
+    <h2>Начисление за период</h2>
+
+    <label for="employee">Сотрудник:</label>
+    <input id="employee" type="text" placeholder="Зимнуров (можно пусто)">
+
+    <label for="account">Счёт:</label>
+    <input id="account" type="text" placeholder="ЛС-1">
+
+    <label for="volume">Объём:</label>
+    <input id="volume" type="text" placeholder="100">
+
+    <label for="tariff">Тариф:</label>
+    <input id="tariff" type="text" placeholder="Голос">
+
+    <button onclick="calculate()">Рассчитать</button>
+    <button class="clear-btn" onclick="clearHistory()">Очистить</button>
+
+    <div id="result" class="result" style="display:none;"></div>
+
+    <div class="history-box">
+        <div class="history-title">История</div>
+        <div id="history"><!--HISTORY--></div>
+    </div>
+</div>
+
+<script>
+    function calculate() {
+        const employee = document.getElementById("employee").value;
+        const account = document.getElementById("account").value;
+        const volume = document.getElementById("volume").value;
+        const tariff = document.getElementById("tariff").value;
+
+        fetch(`/calc?employee=${encodeURIComponent(employee)}&account=${encodeURIComponent(account)}&volume=${encodeURIComponent(volume)}&tariff=${encodeURIComponent(tariff)}`)
+            .then(resp => resp.text())
+            .then(text => showResponse(text))
+            .catch(() => showResponse("Ввод не принят"));
+    }
+
+    function showResponse(text) {
+        const resultEl = document.getElementById("result");
+        resultEl.style.display = "block";
+        resultEl.textContent = text;
+        resultEl.className = text.startsWith("Начисление") ? "result ok" : "result err";
+
+        fetch("/")
+            .then(r => r.text())
+            .then(html => {
+                const doc = new DOMParser().parseFromString(html, "text/html");
+                const newHistory = doc.getElementById("history");
+                if (newHistory) {
+                    document.getElementById("history").innerHTML = newHistory.innerHTML;
+                }
+            });
+    }
+
+    function clearHistory() {
+        fetch("/clear").then(() => {
+            document.getElementById("history").innerHTML = "<div class='history-empty'>История пуста</div>";
+            document.getElementById("result").style.display = "none";
+        });
+    }
+
+    document.querySelectorAll("input").forEach(el => {
+        el.addEventListener("keydown", e => {
+            if (e.key === "Enter") calculate();
+        });
+    });
+</script>
+
+</body>
+</html>
